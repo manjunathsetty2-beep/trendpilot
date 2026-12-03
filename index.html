@@ -213,7 +213,7 @@ renderVideo = async function () {
         oscillator.type = 'sine';
         oscillator.frequency.value = notes[i % notes.length];
         envelope.gain.setValueAtTime(0.0001, at);
-        envelope.gain.exponentialRampToValueAtTime(0.055, at + 0.035);
+        envelope.gain.exponentialRampToValueAtTime(0.22, at + 0.035);
         envelope.gain.exponentialRampToValueAtTime(0.0001, at + 0.58);
         oscillator.connect(envelope);
         envelope.connect(destination);
