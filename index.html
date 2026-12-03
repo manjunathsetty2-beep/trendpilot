@@ -125,5 +125,188 @@ if ('serviceWorker' in navigator) {
     });
   });
 }
+
+const topicBeats = {
+  'AI tools that save creators an hour a day': ['Start with one task you repeat every day.', 'Show the manual version beside one AI-assisted attempt.', 'Check accuracy before counting the minutes saved.'],
+  'The 15-minute pantry reset': ['Open on one crowded pantry shelf.', 'Group everyday staples into one quick-grab zone.', 'Show the before-and-after against a 15-minute timer.'],
+  'Low-stimulation morning routines': ['Begin with a calm moment before checking a screen.', 'Choose one quiet habit, like light, water, or stretching.', 'Keep the routine small enough to repeat tomorrow.'],
+  'What on-device AI actually means': ['Explain that some processing can happen right on your phone.', 'Use a simple everyday example to show what stays on device.', 'Note that features and privacy details vary by app and device.'],
+  'One neighborhood, three hidden gems': ['Pick one walkable block and three nearby stops.', 'Show a small detail that makes each place worth visiting.', 'End with a simple route viewers can save.'],
+  'Desk setup upgrades under $20': ['Name the budget before revealing the upgrade.', 'Show the real price and one practical use.', 'Compare the desk before and after, not just the product.'],
+  'Crispy tofu: the texture test': ['Press the tofu and dry the surface well.', 'Show it in the pan and wait for a golden crust.', 'Break one piece open for the texture test.'],
+  'A five-minute screen reset': ['Start a visible five-minute timer.', 'Silence one notification source and clear one screen.', 'Show the before-and-after of the reset.']
+};
+
+generateScript = function () {
+  const topic = document.getElementById('fTopic').value.trim() || 'your next good idea';
+  const style = document.getElementById('fStyle').value;
+  const title = document.getElementById('fTitle');
+  if (!title.value.trim()) title.value = topic;
+  const idea = allIdeas().find((item) => item.title.toLowerCase() === topic.toLowerCase());
+  let beats = topicBeats[idea?.title];
+  if (!beats) {
+    const category = idea?.cat || 'My topics';
+    const byCategory = {
+      'Creator tools': [`Start with the task behind “${topic}.”`, 'Show one practical step instead of a feature list.', 'End with a quick result viewers can judge for themselves.'],
+      Food: [`Show the finished result for “${topic}” first.`, 'Reveal one useful prep or cooking detail.', 'Close on a texture, taste, or plating check.'],
+      Wellness: [`Start with a relatable moment around “${topic}.”`, 'Offer one gentle, low-pressure action.', 'Remind viewers to adapt it to their own needs.'],
+      Technology: [`Explain “${topic}” in plain language.`, 'Use one everyday example to make it concrete.', 'Separate what is known from what depends on the device or service.'],
+      Travel: [`Set the scene for “${topic}” with a clear location detail.`, 'Show one useful local tip or small discovery.', 'Finish with a route or planning detail viewers can save.']
+    };
+    beats = byCategory[category] || [`Open with a question about “${topic}.”`, 'Break the idea into one concrete example.', 'Give viewers a small next step to try or research.'];
+  }
+  let text;
+  if (style === '3-step list') text = `${topic} in 3 useful steps:\n1. ${beats[0]}\n2. ${beats[1]}\n3. ${beats[2]}\nSave this for later.`;
+  else if (style === 'Myth vs fact') text = `A closer look at ${topic}:\nAssumption: ${beats[0]}\nWhat to check: ${beats[1]}\nUseful takeaway: ${beats[2]}\nLook it up before you take it as fact.`;
+  else if (style === 'Personal take') text = `My take on ${topic}:\n${beats[0]}\n${beats[1]}\n${beats[2]}\nKeep what works for you.`;
+  else text = `Let's break down ${topic}.\n${beats[0]}\n${beats[1]}\n${beats[2]}\nSave this idea and make it your own.`;
+  document.getElementById('fScript').value = text;
+  syncPreview();
+  toast('Topic-specific script drafted — make it your own');
+};
+
+const audioControl = document.createElement('div');
+audioControl.className = 'panel-note';
+audioControl.innerHTML = '<label style="display:flex;align-items:center;gap:9px;cursor:pointer"><input id="fAudio" type="checkbox" checked style="accent-color:#c9f36a;width:auto;margin:0"> Add a soft original instrumental soundtrack to the export</label>';
+document.querySelector('#view-create .controls').before(audioControl);
+
+renderVideo = async function () {
+  const d = formData();
+  if (!d.script) { toast('Draft a script before rendering'); return; }
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { toast('This browser does not support local WebM recording'); return; }
+
+  const withAudio = document.getElementById('fAudio').checked;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (withAudio && !AudioContextClass) { toast('This browser cannot add audio; turn off the soundtrack option to export silently'); return; }
+
+  const [w, h] = d.format === 'square' ? [720, 720] : d.format === 'landscape' ? [1280, 720] : [720, 1280];
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const lines = d.script.split(/\n+/).filter(Boolean);
+  const duration = Number(d.duration);
+  const fps = 30;
+  const stream = canvas.captureStream(fps);
+  let audioContext = null;
+
+  if (withAudio) {
+    try {
+      audioContext = new AudioContextClass();
+      await audioContext.resume();
+      const destination = audioContext.createMediaStreamDestination();
+      stream.addTrack(destination.stream.getAudioTracks()[0]);
+      const palettes = [
+        [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46],
+        [493.88, 587.33, 739.99, 587.33, 554.37, 659.25, 830.61, 659.25],
+        [587.33, 698.46, 880.00, 698.46, 523.25, 659.25, 783.99, 659.25],
+        [440.00, 554.37, 659.25, 554.37, 493.88, 587.33, 739.99, 587.33]
+      ];
+      const seed = [...(d.topic || d.title)].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+      const notes = palettes[seed % palettes.length];
+      const startAt = audioContext.currentTime + 0.12;
+      for (let i = 0, offset = 0; offset < duration; i++, offset += 0.72) {
+        const oscillator = audioContext.createOscillator();
+        const envelope = audioContext.createGain();
+        const at = startAt + offset;
+        oscillator.type = 'sine';
+        oscillator.frequency.value = notes[i % notes.length];
+        envelope.gain.setValueAtTime(0.0001, at);
+        envelope.gain.exponentialRampToValueAtTime(0.055, at + 0.035);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, at + 0.58);
+        oscillator.connect(envelope);
+        envelope.connect(destination);
+        oscillator.start(at);
+        oscillator.stop(at + 0.6);
+      }
+    } catch (error) {
+      if (audioContext) audioContext.close().catch(() => {});
+      toast('Audio could not start in this browser. Try again or turn off the soundtrack option.');
+      return;
+    }
+  }
+
+  const mimeTypes = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  const mimeType = mimeTypes.find((type) => MediaRecorder.isTypeSupported(type));
+  let recorder;
+  try { recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {}); }
+  catch (error) {
+    if (audioContext) audioContext.close().catch(() => {});
+    toast('This browser could not start the video recorder. Try a current version of Chrome.');
+    return;
+  }
+  const chunks = [];
+  recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+  recorder.onstop = () => {
+    const blob = new Blob(chunks, { type: recorder.mimeType || 'video/webm' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = (d.title || 'trendpilot-video').replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.webm';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    stream.getTracks().forEach((track) => track.stop());
+    if (audioContext) audioContext.close().catch(() => {});
+    exports++;
+    localStorage.setItem('tp_exports', String(exports));
+    updateStats();
+    toast(withAudio ? 'Video with instrumental audio downloaded' : 'Silent video downloaded');
+  };
+
+  recorder.start();
+  const started = performance.now();
+  const total = duration * 1000;
+  const themes = [
+    ['#1b2118', '#101512', '#262d1c', '#c9f36a'],
+    ['#12202a', '#101317', '#1a2d35', '#85c8ff'],
+    ['#211a2d', '#111017', '#30233d', '#b8a2ff'],
+    ['#291b19', '#141211', '#38211e', '#fa766b']
+  ];
+  const theme = themes[[...(d.topic || d.title)].reduce((sum, char) => sum + char.charCodeAt(0), 0) % themes.length];
+
+  function frame(now) {
+    const progress = Math.min((now - started) / total, 1);
+    const scaled = progress * lines.length;
+    const index = Math.min(lines.length - 1, Math.floor(scaled));
+    const localProgress = scaled % 1;
+    const gradient = ctx.createLinearGradient(0, 0, w, h);
+    gradient.addColorStop(0, theme[0]);
+    gradient.addColorStop(0.55, theme[1]);
+    gradient.addColorStop(1, theme[2]);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, w, h);
+    const pulse = Math.sin(progress * 15) * 10;
+    ctx.fillStyle = theme[3] + '22';
+    ctx.beginPath();
+    ctx.arc(w * 0.78, h * 0.22, Math.min(w, h) * (0.19 + pulse / 150), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = theme[3];
+    ctx.font = `600 ${Math.round(w * 0.028)}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText((d.topic || d.title).toUpperCase().slice(0, 44), w / 2, h * 0.11);
+    ctx.fillStyle = theme[3] + '33';
+    ctx.fillRect(w * 0.12, h * 0.19, w * 0.76, 4);
+    ctx.globalAlpha = Math.min(1, localProgress * 5, (1 - localProgress) * 5 + 0.1);
+    ctx.fillStyle = '#f4f5f0';
+    const fontSize = Math.round(Math.min(w * 0.079, h * 0.052));
+    ctx.font = `800 ${fontSize}px Arial`;
+    const wrapped = wrapText(ctx, lines[index] || '', w * 0.78);
+    const lineHeight = fontSize * 1.2;
+    const y = h * 0.47 - (wrapped.length * lineHeight) / 2 + lineHeight / 2;
+    wrapped.slice(0, 5).forEach((line, j) => ctx.fillText(line, w / 2, y + j * lineHeight));
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#aab49c';
+    ctx.font = `500 ${Math.round(w * 0.022)}px monospace`;
+    ctx.fillText(d.title.toUpperCase().slice(0, 44), w / 2, h * 0.84);
+    ctx.fillStyle = 'rgba(255,255,255,.16)';
+    ctx.fillRect(w * 0.12, h * 0.91, w * 0.76, 5);
+    ctx.fillStyle = theme[3];
+    ctx.fillRect(w * 0.12, h * 0.91, w * 0.76 * progress, 5);
+    if (progress < 1) requestAnimationFrame(frame);
+    else setTimeout(() => recorder.stop(), 180);
+  }
+
+  requestAnimationFrame(frame);
+  toast(withAudio ? 'Rendering video with original instrumental audio — keep this tab open' : 'Rendering silent video — keep this tab open');
+};
 </script>
 </body></html>

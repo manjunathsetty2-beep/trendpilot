@@ -1,6 +1,10 @@
 # TrendPilot
 
-A standalone, local-first creator studio. Trend examples are illustrative; no social accounts, APIs, uploads, or live trend sources are connected. Drafts and preferences are stored in the visitor's browser.
+A standalone, local-first creator studio. Trend examples are illustrative; no social accounts, external APIs, uploads, or live trend sources are connected. Drafts and preferences are stored in the visitor's browser.
+
+## Video creation
+
+The built-in trend examples now have distinct starter scripts and color themes. Exported WebM videos can include an optional, original synthesized instrumental soundtrack (enabled by default). The soundtrack is not spoken narration or AI-generated music. Turn it off in the video editor to export a silent clip.
 
 ## GitHub Pages
 
