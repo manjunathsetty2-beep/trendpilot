@@ -166,9 +166,11 @@ generateScript = function () {
 };
 
 const audioControl = document.createElement('div');
-audioControl.className = 'panel-note';
+audioControl.className = 'panel-note audio-choice';
 audioControl.innerHTML = '<label style="display:flex;align-items:center;gap:9px;cursor:pointer"><input id="fAudio" type="checkbox" checked style="accent-color:#c9f36a;width:auto;margin:0"> Add a soft original instrumental soundtrack to the export</label>';
 document.querySelector('#view-create .controls').before(audioControl);
+document.querySelector('#view-create .panel-note:not(.audio-choice)').textContent = 'Trend examples now produce topic-specific starter scripts and visual themes. The optional soundtrack is a soft synthesized instrumental, not voice narration or AI-generated music.';
+document.querySelector('#view-create .footnote').textContent = 'WebM exports can include the optional synthesized instrumental soundtrack. There is no spoken narration or AI-generated footage. Keep this tab open until the download begins.';
 
 renderVideo = async function () {
   const d = formData();
