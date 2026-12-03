@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TrendPilot — Creator Studio</title>
+<meta name="description" content="A local-first studio for turning ideas into short-form videos.">
+<meta name="theme-color" content="#0d0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TrendPilot">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&display=swap');
 :root{--bg:#0d0f12;--panel:#15181c;--panel2:#1b1f24;--line:#292e35;--muted:#8a929c;--text:#f4f5f6;--lime:#c9f36a;--lime2:#a6d941;--red:#fa766b;--purple:#b8a2ff;--blue:#85c8ff}
@@ -79,5 +86,44 @@ function savePrefs(){let p={region:document.getElementById('prefRegion').value,l
 function clearLocal(){if(!confirm('Delete all saved drafts, topics, and preferences from this browser?'))return;localStorage.removeItem('tp_drafts');localStorage.removeItem('tp_topics');localStorage.removeItem('tp_prefs');localStorage.removeItem('tp_exports');drafts=[];customTopics=[];exports=0;updateStats();toast('Local data cleared')}
 let prefs=JSON.parse(localStorage.getItem('tp_prefs')||'{}');if(prefs.region)document.getElementById('prefRegion').value=prefs.region;if(prefs.lang)document.getElementById('prefLang').value=prefs.lang;if(prefs.niche)document.getElementById('prefNiche').value=prefs.niche;
 let dt=new Date();document.getElementById('today').textContent=dt.toLocaleDateString(undefined,{month:'short',day:'2-digit',year:'numeric'}).toUpperCase();updateStats();syncPreview();
+</script>
+<script>
+let trendPilotInstallPrompt = null;
+const trendPilotInstallButton = document.createElement('button');
+trendPilotInstallButton.type = 'button';
+trendPilotInstallButton.className = 'btn small ghost';
+trendPilotInstallButton.textContent = 'Install app';
+trendPilotInstallButton.setAttribute('aria-label', 'Install TrendPilot');
+trendPilotInstallButton.hidden = true;
+document.querySelector('.topright').prepend(trendPilotInstallButton);
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  trendPilotInstallPrompt = event;
+  trendPilotInstallButton.hidden = false;
+});
+
+trendPilotInstallButton.addEventListener('click', async () => {
+  if (!trendPilotInstallPrompt) return;
+  trendPilotInstallPrompt.prompt();
+  const choice = await trendPilotInstallPrompt.userChoice;
+  if (choice.outcome === 'accepted') toast('TrendPilot installed');
+  trendPilotInstallPrompt = null;
+  trendPilotInstallButton.hidden = true;
+});
+
+window.addEventListener('appinstalled', () => {
+  trendPilotInstallPrompt = null;
+  trendPilotInstallButton.hidden = true;
+  toast('TrendPilot is ready on your device');
+});
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch((error) => {
+      console.error('TrendPilot offline support could not start:', error);
+    });
+  });
+}
 </script>
 </body></html>
