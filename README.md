@@ -1,14 +1,18 @@
 # TrendPilot
 
-A standalone, local-first creator studio. Trend examples are illustrative; no social accounts, external APIs, uploads, or live trend sources are connected. Drafts and preferences are stored in the visitor's browser.
+A standalone, local-first creator studio. Trend examples are illustrative; no social accounts, external APIs, remote file uploads, or live trend sources are connected. Drafts and preferences are stored in the visitor's browser.
 
 ## Video creation
 
-The built-in trend examples now have distinct starter scripts and color themes. Exported WebM videos can include an optional, original synthesized instrumental soundtrack (enabled by default). The soundtrack is not spoken narration or AI-generated music. Turn it off in the video editor to export a silent clip.
+The renderer creates animated text-based motion graphics in the browser; it does not generate footage or automatically synthesize speech. This build lets you upload an audio voiceover or record one from your microphone. During recording, use **Mark next beat** as you begin each new script line for closer caption timing. Uploaded audio uses line-length timing as an estimate.
+
+The exported WebM can mix the voiceover with the optional original instrumental soundtrack, with separate voice and music volume controls. If the voiceover is longer than the selected duration, the export extends to fit it, up to 60 seconds. The app processes audio locally in the browser. Voiceover audio is held in memory only, is not uploaded, and is not saved with a draft; select or record it again after reloading the app.
+
+Microphone recording requires a secure page (HTTPS or localhost) and the visitor's permission. If recording is unavailable, upload an audio file instead. No AI voice provider or social-account connection is included.
 
 ## GitHub Pages
 
-GitHub Pages deploys this static app from the `main` branch, root folder (`/`).
+The app shell is designed for static hosting from the root folder. The service worker cache was bumped for this voiceover build.
 
 ## Install on mobile
 

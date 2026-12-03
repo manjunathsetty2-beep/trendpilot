@@ -1,7 +1,8 @@
-const CACHE_NAME = 'trendpilot-shell-v3';
+const CACHE_NAME = 'trendpilot-shell-v5';
 const APP_SHELL = [
   './',
   './index.html',
+  './voiceover-enhancement.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
